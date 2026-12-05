@@ -1,4 +1,3 @@
-# アプリアイコンを作る（S 字の確率曲線と 0/1 の点）。python tools/make_icons.py（Pillow が必要）
 import math
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -7,7 +6,7 @@ OUT = Path(__file__).resolve().parent.parent / 'icons'
 BG, WHITE, ORANGE, AXIS = (29, 92, 150), (255, 255, 255), (255, 168, 120), (150, 185, 215)
 
 def draw(size, maskable=False):
-    s = 4 * size  # 4 倍で描いて縮小（縁を滑らかにする）
+    s = 4 * size
     im = Image.new('RGBA', (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     if maskable:

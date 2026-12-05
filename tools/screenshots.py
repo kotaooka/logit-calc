@@ -1,9 +1,3 @@
-# README 用のスクリーンショットを撮り直す（docs/screenshots/ に保存）
-#   pip install playwright && python -m playwright install chromium
-#   npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開したフォルダを FONT_DIR に置く
-#   python -m http.server 8765   （リポジトリのルートで起動しておく）
-#   python tools/screenshots.py [FONT_DIR]
-# 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を手元のフォントで返す
 import sys, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -31,7 +25,6 @@ def route_fonts(page):
     page.route('https://fonts.local/**', serve)
 
 def shoot(page, selector, path, height):
-    # 結果の表が切れないよう、撮影時だけ本文の最大幅を広げる
     page.add_style_tag(content='header.top{position:static!important}.wrap,.top-in{max-width:1280px!important}')
     page.mouse.move(0, 0)
     page.evaluate('document.fonts.ready')
@@ -47,7 +40,6 @@ with sync_playwright() as p:
     pg.evaluate('document.fonts.ready')
     OUT.mkdir(parents=True, exist_ok=True)
     pg.click('#sampleBtn'); pg.wait_for_timeout(1200)
-    # 字体が読み込まれる前に描いたグラフを描き直す
     pg.click('#themeBtn'); pg.click('#themeBtn'); pg.click('#themeBtn')
     pg.evaluate("document.querySelector('#toast').hidden = true")
     shoot(pg, '#out', OUT / 'result.png', 1250)

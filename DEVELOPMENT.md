@@ -48,3 +48,18 @@ python tests/make_reference.py     # 参照値 tests/reference.json を作り直
 - **逆算**：その変数をデータの範囲の両側に範囲の幅だけ広げた区間を 600 分割し、符号が変わる区間を二分法で解きます。安全側は信頼帯の上限が目標になる値のうち、推定値から確率が下がる向きにある最も近い値
 - **区分の水準**：文字コード順。基準の既定は先頭
 - **入力の保存**：ブラウザの localStorage（キー `logit-calc-v1`）に表と設定を保存します
+
+## ツールの使い方
+
+### `tools/screenshots.py`
+
+- README 用のスクリーンショットを撮り直す（docs/screenshots/ に保存）
+
+```
+pip install playwright && python -m playwright install chromium
+npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開したフォルダを FONT_DIR に置く
+python -m http.server 8765   （リポジトリのルートで起動しておく）
+python tools/screenshots.py [FONT_DIR]
+```
+
+- 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を手元のフォントで返す

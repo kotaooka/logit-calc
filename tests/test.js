@@ -1,5 +1,3 @@
-// js/logit.js の計算を tests/reference.json（statsmodels・scipy・scikit-learn で別に計算した値）と照合する
-// 実行: node tests/test.js   （不一致があれば終了コード 1）
 'use strict';
 const path = require('path');
 const fs = require('fs');
@@ -18,10 +16,9 @@ function same(name, got, want) {
 }
 function throws(name, f) {
   checks++;
-  try { f(); fails++; console.log(`✗ ${name}: 例外が出ない`); } catch (e) { /* 期待どおり */ }
+  try { f(); fails++; console.log(`✗ ${name}: 例外が出ない`); } catch (e) { }
 }
 
-// 参照データ（列名つき）を js/logit.js の入力の形にする
 function toInput(c) {
   const names = Object.keys(c.columns), cols = names.map(n => c.columns[n]);
   const ix = n => names.indexOf(n);
@@ -38,7 +35,6 @@ for (const c of ref.cases) {
   const { cols, spec, ix, vals } = toInput(c);
   const R = Lg.analyze(cols, spec, { method: c.firth ? 'firth' : 'ml' });
   same(`${c.name} 項の並び`, R.terms.map(t => t.label), c.labels);
-  // Firth 法は scipy の数値最適化と比べるので許容差を広げる
   const tol = c.firth ? 2e-5 : 1e-6;
   c.beta.forEach((b, j) => close(`${c.name} β${j}`, R.coef[j].beta, b, tol, 1e-7));
   c.bse.forEach((b, j) => close(`${c.name} 標準誤差${j}`, R.coef[j].se, b, c.firth ? 1e-4 : 1e-6));
@@ -81,7 +77,6 @@ for (const c of ref.cases) {
   }
 }
 
-// 自動選択：完全分離なら Firth 法に切り替える。分離していなければ最尤法
 {
   const sep = ref.cases.find(c => c.name === '分離・Firth');
   const { cols, spec } = toInput(sep);
@@ -93,29 +88,24 @@ for (const c of ref.cases) {
   same('分離なし', [R2.separation, R2.method], [false, 'ml']);
 }
 
-// しきい値での集計と ROC の端
 {
   const y = [1, 1, 0, 0, 1, 0], pr = [0.9, 0.6, 0.6, 0.2, 0.4, 0.1];
   same('混同行列', Lg.confusion(y, pr, 0.5), { tp: 2, fp: 1, tn: 2, fn: 1, sens: 2 / 3, spec: 2 / 3, acc: 4 / 6 });
-  // AUC：組 (陽性, 陰性) 9 組のうち、陽性が大きい 7 組 + 同順位 1 組 × 1/2 = 7.5
   close('AUC（同順位あり）', Lg.rocCurve(y, pr).auc, 7.5 / 9, 1e-12);
 }
 
-// 値の読み取りと事象の推定
 same('事象の推定 あり', Lg.guessEvent(['なし', 'あり']), 'あり');
 same('事象の推定 0/1', Lg.guessEvent(['0', '1']), '1');
 same('事象の推定 NG', Lg.guessEvent(['OK', 'NG']), 'NG');
 same('値をそろえる', ['1', '1.0', ' 1 '].map(Lg.key), ['1', '1', '1']);
 same('列の種類', [Lg.guessType(['1', '2.5', '']), Lg.guessType(['A', 'B', 'A', 'B']), Lg.guessType(['a1', 'a2', 'a3', 'a4', 'a5'])], ['num', 'cat', 'id']);
 
-// 入力の不備
 const base = { names: ['x', 'y'], y: 1, x: [{ col: 0, type: 'num' }] };
 throws('結果が 1 種類', () => Lg.analyze([['1', '2', '3'], ['OK', 'OK', 'OK']], base));
 throws('結果が 3 種類', () => Lg.analyze([['1', '2', '3'], ['A', 'B', 'C']], base));
 throws('説明変数なし', () => Lg.analyze([['1', '2'], ['OK', 'NG']], { names: ['x', 'y'], y: 1, x: [] }));
 throws('値が一定', () => Lg.analyze([['1', '1', '1', '1'], ['OK', 'NG', 'OK', 'NG']], base));
 {
-  // 空欄・数値でない行は除く
   const R = Lg.analyze([['1', '2', '', 'abc', '3', '4', '5', '6'], ['OK', 'NG', 'OK', 'NG', 'OK', 'NG', 'NG', 'OK']], base);
   same('除いた行', R.dropped, [2, 3]);
   same('使った行数', R.n, 6);

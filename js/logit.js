@@ -1,5 +1,3 @@
-// 2値ロジスティック回帰の計算。最尤法と Firth 法（罰則つき尤度、完全分離に対応）
-// ブラウザでは window.LogitCalc、Node では require('./logit.js') で使う。分布関数は stats.js（CpkStats）を使う
 (function (root) {
   'use strict';
   const S = typeof module !== 'undefined' && module.exports ? require('./stats.js') : root.CpkStats;
@@ -10,7 +8,6 @@
   const log1pexp = e => (e > 0 ? e + Math.log1p(Math.exp(-e)) : Math.log1p(Math.exp(e)));
   const logit = p => Math.log(p / (1 - p));
 
-  // ---- 行列（小さい対称正定値行列） ----
   function chol(A) {
     const n = A.length, L = Array.from({ length: n }, () => new Float64Array(n));
     for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
@@ -34,9 +31,6 @@
   const logdet = L => 2 * L.reduce((s, row, i) => s + Math.log(row[i]), 0);
   const sub = (A, idx) => idx.map(i => idx.map(j => A[i][j]));
 
-  // ---- 当てはめ ----
-  // X: n 行 p 列（1 列目は切片の 1）、y: 0/1。free: 推定する列（それ以外は 0 に固定。尤度比検定の縮小モデル）
-  // Firth 法では罰則 0.5·log|I(β)| の I は常に全 p 列の情報行列（Heinze & Schemper 2002 の罰則つき尤度比検定と同じ）
   function fitCore(X, y, firth, free, maxIter = 200) {
     const n = X.length, p = X[0].length;
     free = free || Array.from({ length: p }, (_, j) => j);
@@ -62,7 +56,6 @@
     let cur = evalAt(b), iter = 0, converged = false, singular = false;
     for (; iter < maxIter; iter++) {
       if (!cur.L) { singular = true; break; }
-      // 勾配（Firth 法では修正スコア U* = Xᵀ(y − π + h(1/2 − π))、h はハット行列の対角）
       const U = new Float64Array(p);
       let Iinv = null;
       if (firth) Iinv = cholInv(cur.L);
@@ -81,7 +74,6 @@
       const stepF = cholSolve(Lf, free.map(j => U[j]));
       let step = new Float64Array(p);
       free.forEach((j, k) => { step[j] = Math.max(-5, Math.min(5, stepF[k])); });
-      // 目的関数が下がるときは歩幅を半分にする
       let next, nb, half = 0;
       for (;;) {
         nb = b.map((v, j) => v + step[j]);
@@ -97,7 +89,6 @@
     return { beta: Array.from(b), ll: cur.ll, crit: cur.crit, pr: Array.from(cur.pr), I: cur.I, L: cur.L, iter, converged, singular };
   }
 
-  // ---- データの読み取り ----
   const NUM_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   function toNum(v) {
     if (typeof v === 'number') return Number.isFinite(v) ? v : null;
@@ -106,10 +97,8 @@
     return NUM_RE.test(s) ? Number(s) : null;
   }
   const blank = v => v == null || String(v).trim() === '';
-  // 判定の値をそろえる（"1" と "1.0" を同じにする）
   const key = v => { const x = toNum(v); return x != null ? String(x) : String(v).trim(); };
   const EVENT_RE = /^(1|あり|有|有り|ng|n\.g\.|不良|不合格|否|×|✕|x|fail|failed|yes|y|true|発生|異常|陽性)$/i;
-  // 列の種類を推定する：数値・区分・ID（全部違う文字列）
   function guessType(values) {
     const v = values.filter(x => !blank(x));
     if (!v.length) return 'empty';
@@ -127,8 +116,6 @@
     return levels.find(l => EVENT_RE.test(l)) ?? (levels.length === 2 ? [...levels].sort()[1] : levels[0]);
   }
 
-  // ---- 計画行列 ----
-  // cols: 列ごとの値の配列。spec: { y, event, x: [{ col, type, sq, ref }], inter: [[colA, colB]], names }
   function design(cols, spec) {
     const names = spec.names || cols.map((_, i) => `列${i + 1}`);
     const xs = spec.x || [];
@@ -147,15 +134,13 @@
       const bad = used.some(c => blank(cols[c][i]) || (xs.find(t => t.col === c && t.type === 'num') && toNum(cols[c][i]) == null));
       if (bad) dropped.push(i); else rows.push(i);
     }
-    // 区分の水準
     const cat = {};
     for (const t of xs) if (t.type === 'cat') {
-      const lv = levelsOf(rows.map(i => cols[t.col][i])).sort(); // 水準は文字コード順（基準の既定は先頭）
+      const lv = levelsOf(rows.map(i => cols[t.col][i])).sort();
       const ref = t.ref != null && lv.includes(key(t.ref)) ? key(t.ref) : lv[0];
       cat[t.col] = { levels: lv, ref, others: lv.filter(l => l !== ref) };
       if (lv.length < 2) throw new Error(`説明変数「${names[t.col]}」の水準が1種類だけです`);
     }
-    // 列（項）の定義：{ label, vars: [変数の列番号], f: 値の取り出し(vals) }
     const terms = [{ label: '切片', vars: [], kind: 'intercept', f: () => 1 }];
     for (const t of xs) {
       if (t.type === 'num') {
@@ -176,8 +161,6 @@
     return { X, y, terms, rows, dropped, event, nonEvent, cat, xs, names, valsOf };
   }
 
-  // ---- 解析 ----
-  // opt: { method: 'auto'|'ml'|'firth', alpha }
   function analyze(cols, spec, opt = {}) {
     const D = design(cols, spec);
     const { X, y, terms } = D;
@@ -187,7 +170,6 @@
     const events = sum(y);
     if (n < p + 1) throw new Error(`使えるデータが${n}行です。推定する係数（${p}個）より多い行が必要です`);
     if (events === 0 || events === n) throw new Error(`「${D.event}」が${events === 0 ? '1件もありません' : 'すべての行です'}。両方の結果が必要です`);
-    // 数値の安定のため、切片以外の列を平均 0・標準偏差 1 にしてから当てはめ、元の尺度に戻す
     const m = new Array(p).fill(0), s = new Array(p).fill(1);
     for (let j = 1; j < p; j++) {
       const col = X.map(r => r[j]); m[j] = sum(col) / n;
@@ -195,7 +177,7 @@
       if (!(s[j] > 0)) throw new Error(`「${terms[j].label}」の値がすべて同じです（使える行で1種類だけ）`);
     }
     const Z = X.map(r => r.map((v, j) => (j === 0 ? 1 : (v - m[j]) / s[j])));
-    const logDetT = -sum(s.slice(1).map(Math.log)); // log|det T|（Z = X T）
+    const logDetT = -sum(s.slice(1).map(Math.log));
     const notes = [];
     let method = opt.method || 'auto', fit, separation = false;
     if (method !== 'firth') {
@@ -211,7 +193,6 @@
     const firth = method === 'firth';
     if (!fit.converged) notes.push(['warn', `計算が収束しませんでした（${fit.iter}回）。結果は参考値です`]);
     if (!fit.L) throw new Error('情報行列が特異です。説明変数どうしが完全に相関していないか（同じ内容の列、区分の水準の組み合わせ）を確認してください');
-    // 元の尺度へ：β = T b、Cov = T C Tᵀ
     const T = Array.from({ length: p }, (_, i) => new Float64Array(p));
     T[0][0] = 1;
     for (let j = 1; j < p; j++) { T[j][j] = 1 / s[j]; T[0][j] = -m[j] / s[j]; }
@@ -220,10 +201,8 @@
     const cov = Array.from({ length: p }, (_, i) => Array.from({ length: p }, (_, j) => {
       let v = 0; for (let a = 0; a < p; a++) { if (!T[i][a]) continue; for (let b = 0; b < p; b++) v += T[i][a] * Cz[a][b] * T[j][b]; } return v;
     }));
-    // 元の尺度での目的関数（罰則つきなら log|I_X| = log|I_Z| − 2 log|det T|）
     const toX = c => (firth ? c - logDetT : c);
     const crit = toX(fit.crit);
-    // 係数表
     const coef = terms.map((tm, j) => {
       const se = Math.sqrt(cov[j][j]), zz = beta[j] / se;
       const sx = j ? s[j] : null;
@@ -233,7 +212,6 @@
         sd: sx, std: j ? beta[j] * sx : null,
       };
     });
-    // 尤度比検定（縮小モデルは係数を 0 に固定して当てはめ直す）
     const constrained = keep => toX(fitCore(Z, y, firth, keep).crit);
     const all = Array.from({ length: p }, (_, j) => j);
     const nullCrit = constrained([0]);
@@ -247,7 +225,7 @@
       const info = t.type === 'num'
         ? { min: Math.min(...values), max: Math.max(...values), mean: sum(values) / n, sd: Math.sqrt(sum(values.map(v => (v - sum(values) / n) ** 2)) / (n - 1)) }
         : { levels: D.cat[t.col].levels, ref: D.cat[t.col].ref, counts: D.cat[t.col].levels.map(l => { const r = values.map((v, i) => [v, y[i]]).filter(([v]) => v === l); return { level: l, n: r.length, events: sum(r.map(q => q[1])) }; }) };
-      const pure = idx.length === 1 && main >= 0; // 2乗項・交互作用がないとき、オッズ比が一定
+      const pure = idx.length === 1 && main >= 0;
       return {
         col: t.col, name: D.names[t.col], type: t.type, idx, df: idx.length, lr, p: chi2Sf(lr, idx.length),
         orPerSD: pure ? Math.exp(beta[main] * info.sd) : null,
@@ -255,7 +233,6 @@
         direction: pure ? Math.sign(beta[main]) : null, ...info,
       };
     });
-    // 予測確率と適合度
     const eta = X.map(r => sum(r.map((v, j) => v * beta[j])));
     const pr = eta.map(sigmoid);
     const ll = sum(y.map((yi, i) => yi * eta[i] - log1pexp(eta[i])));
@@ -270,7 +247,6 @@
     vif.forEach((v, k) => { const tm = terms[k + 1]; if (v > 10 && tm.kind === 'main') notes.push(['warn', `「${tm.label}」のVIFが${v.toFixed(1)}です。ほかの説明変数と強く相関しているため、係数の解釈に注意してください`]); });
     if (hl && hl.p < 0.05) notes.push(['warn', `Hosmer-Lemeshow検定で当てはまりが悪い（p = ${hl.p.toFixed(3)}）。2乗項や交互作用、見落としている変数がないか確認してください`]);
     if (firth) notes.push(['info', 'Firth法のp値は罰則つき尤度比検定、係数の信頼区間はWaldの区間です']);
-    // 予測：vals は { 列番号: 値 }
     const rowFor = vals => terms.map(tm => tm.f(vals));
     function predict(vals) {
       const x = rowFor(vals);
@@ -279,7 +255,6 @@
       const h = z * Math.sqrt(Math.max(0, q));
       return { eta: e, p: sigmoid(e), lo: sigmoid(e - h), hi: sigmoid(e + h), se: Math.sqrt(Math.max(0, q)) };
     }
-    // 逆算：col の値を動かし、ほかは vals に固定したとき、確率（または信頼帯の上限・下限）が target になる値
     function inverse(col, target, vals, range) {
       const v = vars.find(q => q.col === col);
       const span = v.max - v.min || Math.abs(v.mean) || 1;
@@ -306,7 +281,6 @@
     };
   }
 
-  // Hosmer-Lemeshow：予測確率の小さい順に並べ、件数がほぼ等しい g 組に分ける（組 = floor(順位 × g / n)）
   function hosmerLemeshow(y, pr, g) {
     const n = y.length;
     g = g || Math.min(10, Math.floor(n / 5));
@@ -321,7 +295,6 @@
     }
     return { stat, df: g - 2, p: chi2Sf(stat, g - 2), groups: grp, g };
   }
-  // ROC 曲線と AUC（同順位は 1/2 として数える）
   function rocCurve(y, pr) {
     const pos = [], neg = [];
     y.forEach((v, i) => (v ? pos : neg).push(pr[i]));
@@ -336,13 +309,11 @@
     for (const t of th) pts.push([neg.filter(v => v >= t).length / neg.length, pos.filter(v => v >= t).length / pos.length]);
     return { auc, points: pts };
   }
-  // しきい値 t 以上を「事象あり」と予測したときの集計
   function confusion(y, pr, t) {
     let tp = 0, fp = 0, tn = 0, fn = 0;
     y.forEach((v, i) => { const hat = pr[i] >= t; if (v && hat) tp++; else if (v) fn++; else if (hat) fp++; else tn++; });
     return { tp, fp, tn, fn, sens: tp / (tp + fn), spec: tn / (tn + fp), acc: (tp + tn) / y.length };
   }
-  // VIF：切片以外の列の相関行列の逆行列の対角
   function vifOf(X) {
     const p = X[0].length - 1;
     if (p < 2) return p === 1 ? [1] : [];

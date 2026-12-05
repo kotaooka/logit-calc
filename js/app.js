@@ -1,4 +1,3 @@
-// 画面処理：データ入力、変数の設定、ロジスティック回帰の結果・グラフ・予測と逆算、保存・印刷
 (function () {
   'use strict';
   const Lg = window.LogitCalc, X = window.CpkXlsx, C = window.CpkCharts, T = window.MsaTable;
@@ -6,7 +5,6 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const num = Lg.toNum;
 
-  // ---------- 共通 ----------
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.hidden = false;
     clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2800);
@@ -29,7 +27,6 @@
   const debounce = (f, ms = 300) => { let h; return () => { clearTimeout(h); h = setTimeout(f, ms); }; };
   const SER = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', '#c0398b', '#8a7a00', '#2a9bb0', '#7c5a3a'];
 
-  // ---------- 状態と保存 ----------
   const KEY = 'logit-calc-v1';
   const newCol = (name, vals = []) => ({ name, vals, role: 'auto', type: 'auto', sq: false, ref: '' });
   function defaults() {
@@ -39,26 +36,23 @@
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s && Array.isArray(s.cols) && s.cols.length) st = Object.assign(defaults(), s);
-  } catch (e) { /* 保存できない環境・壊れた保存データは既定値で始める */ }
+  } catch (e) { }
   let saveTimer = null;
   function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(st)); $('#saved').textContent = 'この端末に保存しました'; } catch (e) { /* 無視 */ } }, 400);
+    saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(st)); $('#saved').textContent = 'この端末に保存しました'; } catch (e) { } }, 400);
   }
 
-  // ---------- 列の種類と使い方 ----------
   const guess = c => Lg.guessType(c.vals.slice(0, st.nRows));
   const typeOf = c => c.type !== 'auto' ? c.type : (guess(c) === 'num' ? 'num' : 'cat');
   function roleOf(i) {
     const c = st.cols[i];
     if (c.role !== 'auto') return c.role;
-    // 自動：2 種類の値を持つ最初の列（名前が結果らしい列を優先）を目的変数、数値と区分の列を説明変数にする
     if (autoY() === i) return 'y';
     const g = guess(c);
     if (isIdCol(c)) return 'none';
     return g === 'num' || g === 'cat' ? 'x' : 'none';
   }
-  // 通し番号の列（名前が No・ID など、または 1, 2, 3, … と 1 ずつ増える整数）は自動では使わない
   function isIdCol(c) {
     if (/^(no\.?|番号|通し番号|id|#|試料no\.?|サンプルno\.?|sample\s*no\.?)$/i.test(c.name.trim())) return true;
     const v = c.vals.slice(0, st.nRows).filter(x => String(x).trim() !== '').map(num);
@@ -72,7 +66,6 @@
     return (named || text || bin[0] || [null, -1])[1];
   }
 
-  // ---------- テーマ ----------
   const charts = [];
   function mount(id, render) {
     const el = document.getElementById(id); if (!el) return;
@@ -87,7 +80,6 @@
     if (svg) C.svgToPng(svg, `${stamp()}_${b.dataset.name}.png`);
   });
   const THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: '表示：自動', light: '表示：ライト', dark: '表示：ダーク' };
-  // 表示テーマは QC Workbench の全ツールで共通のキーに保存する（旧キーの値は最初の1回だけ引き継ぐ）
   const THEME_KEY = 'qc-workbench-theme', OLD_THEME_KEY = 'logit-calc-theme';
   const readTheme = () => {
     try {
@@ -101,11 +93,9 @@
     if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t;
     $('#themeBtn').textContent = THEME_LABEL[t]; redrawCharts();
   }
-  $('#themeBtn').addEventListener('click', () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* 無視 */ } applyTheme(theme); });
-  // 別のタブや別のツールで切り替えたら、このページにも反映する
+  $('#themeBtn').addEventListener('click', () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; try { localStorage.setItem(THEME_KEY, theme); } catch (e) { } applyTheme(theme); });
   window.addEventListener('storage', e => { if (e.key === THEME_KEY || e.key === null) { theme = readTheme(); applyTheme(theme); } });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (theme === 'auto') redrawCharts(); });
-  // タブ
   function showTab(tab) {
     if (tab !== 'main' && tab !== 'explain') tab = 'main';
     $$('nav.tabs button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.tab === tab)));
@@ -114,7 +104,6 @@
   }
   $$('nav.tabs button').forEach(b => b.addEventListener('click', () => { showTab(b.dataset.tab); save(); window.scrollTo({ top: 0 }); }));
 
-  // ---------- データの表 ----------
   function fixShape() {
     st.nRows = Math.max(10, Math.min(5000, st.nRows | 0));
     for (const c of st.cols) { while (c.vals.length < st.nRows) c.vals.push(''); }
@@ -133,7 +122,6 @@
       fixShape();
     },
     onPaste: (block, r0, c0) => {
-      // 左上に見出しつきの表を貼り付けたら、表全体を置き換える
       const head = block[0].map(v => v.trim());
       const isHead = r0 === 0 && c0 === 0 && block.length > 1 && head.some(v => v !== '' && num(v) == null) && block.slice(1).some(row => row.some(v => num(v) != null));
       if (!isHead) return false;
@@ -157,7 +145,6 @@
     refreshAll();
   });
   $('#addCol').addEventListener('click', () => { st.cols.push(newCol(`列${st.cols.length + 1}`)); fixShape(); refreshAll(); });
-  // 表（1 行目が見出し）を読み込む
   function loadRows(rows) {
     rows = rows.map(r => (r || []).map(v => v == null ? '' : String(v).trim()));
     while (rows.length && rows[rows.length - 1].every(v => v === '')) rows.pop();
@@ -187,7 +174,6 @@
     const keepTab = st.tab; st = defaults(); st.tab = keepTab; fixShape(); refreshAll();
   });
 
-  // ---------- 変数の設定 ----------
   function renderVars() {
     const body = $('#varBody');
     body.innerHTML = st.cols.map((c, i) => {
@@ -204,7 +190,6 @@
         <td class="l">${role === 'x' && type === 'num' ? `<label class="chk"><input type="checkbox" data-k="sq" data-i="${i}"${c.sq ? ' checked' : ''}>入れる</label>` : ''}</td>
         <td class="l">${refSel}</td><td class="sum">${sum}</td></tr>`;
     }).join('');
-    // 起きた方の結果
     const yi = st.cols.findIndex((_, i) => roleOf(i) === 'y');
     const sel = $('#eventSel');
     if (yi >= 0) {
@@ -213,13 +198,11 @@
       sel.innerHTML = lv.map(l => `<option value="${esc(l)}"${l === ev ? ' selected' : ''}>${esc(l)}</option>`).join('');
       sel.disabled = false;
     } else { sel.innerHTML = '<option>（結果の列を選んでください）</option>'; sel.disabled = true; }
-    // 交互作用（数値の説明変数の組）
     const nums = st.cols.map((c, i) => i).filter(i => roleOf(i) === 'x' && typeOf(st.cols[i]) === 'num');
     st.inter = st.inter.filter(([a, b]) => nums.includes(a) && nums.includes(b));
     const pairs = [];
     for (let a = 0; a < nums.length; a++) for (let b = a + 1; b < nums.length; b++) pairs.push([nums[a], nums[b]]);
     $('#interBox').innerHTML = pairs.length ? `<div class="inline-opts"><span class="lbl">交互作用（一方の値によってもう一方の効き方が変わる）</span></div><div class="inter">${pairs.map(([a, b]) => `<label class="chk"><input type="checkbox" data-inter="${a},${b}"${st.inter.some(q => q[0] === a && q[1] === b) ? ' checked' : ''}>${esc(st.cols[a].name)} × ${esc(st.cols[b].name)}</label>`).join('')}</div>` : '';
-    // 見出しの色（目的変数・説明変数）
     $$('#grid th.cl').forEach((th, c) => { th.className = `cl role-${roleOf(c)}`; });
   }
   $('#varBody').addEventListener('change', e => {
@@ -227,7 +210,6 @@
     const c = st.cols[i];
     if (k === 'role') {
       if (el.value === 'y') st.cols.forEach((q, j) => { if (j !== i && roleOf(j) === 'y') q.role = 'x'; });
-      // 自動のままの列は、今の判定で固定してから変える（ほかの列の自動判定が変わらないように）
       st.cols.forEach((q, j) => { if (j !== i && q.role === 'auto') q.role = roleOf(j); });
       c.role = el.value; st.event = '';
     } else if (k === 'type') c.type = el.value;
@@ -250,7 +232,6 @@
   $('#alphaIn').value = st.alpha;
   $('#alphaIn').addEventListener('input', e => { st.alpha = e.target.value; changed(); });
 
-  // ---------- 計算 ----------
   let R = null;
   function spec() {
     const yi = st.cols.findIndex((_, i) => roleOf(i) === 'y');
@@ -269,7 +250,6 @@
   }
   const changed = debounce(() => { save(); compute(); });
 
-  // 予測に使う条件（数値は平均、区分は基準の水準）
   function predVals() {
     const v = {};
     for (const q of R.vars) {
@@ -289,19 +269,16 @@
     let h = head;
     h += `<div class="banner ${sigAll ? 'sig' : ''}"><span class="big">${sigAll ? `「${esc(ev)}」と関連のある変数がある` : `「${esc(ev)}」と有意な関連は見られない`}</span>`
       + `<span class="sub">モデル全体の尤度比検定p ${pval(R.pAll)} ／ 最も効いている変数：${esc(top.name)}（p ${pval(top.p)}）／ AUC ${fix(R.auc, 3)} ／ ${R.n}件中「${esc(ev)}」${R.events}件 ／ ${R.firth ? 'Firth法' : '最尤法'}</span></div>`;
-    // 変数ごとの効き方
     h += `<h3 class="sec">変数ごとの効き方（影響の大きい順）</h3>` + tbl(['変数', '種類', '自由度', '尤度比χ²', 'p値', '1σ増えたときのオッズ比', `${conf}%信頼区間`, '向き'],
       ranked.map(v => [esc(v.name), v.type === 'num' ? '数値' : '区分', String(v.df), fix(v.lr, 2), { v: pval(v.p), cls: v.p < R.alpha ? 'sig' : '' },
         v.orPerSD != null ? orFmt(v.orPerSD) : '―', v.orPerSDCI ? `${orFmt(v.orPerSDCI[0])} 〜 ${orFmt(v.orPerSDCI[1])}` : '―',
         v.direction == null ? (v.type === 'cat' ? '水準ごとに下の表' : '2乗項・交互作用あり（図を参照）') : { v: v.direction > 0 ? `増えると「${esc(ev)}」が増える` : `増えると「${esc(ev)}」が減る`, cls: v.p < R.alpha ? (v.direction > 0 ? 'up' : 'down') : '' }]))
       + `<p class="hint">オッズ比は「${esc(ev)}」のオッズ（起きる確率 ÷ 起きない確率）が何倍になるか。1σはその変数のデータの標準偏差で、単位の違う変数どうしを比べるための尺度です。</p>`;
-    // 係数
     h += `<h3 class="sec">係数</h3>` + tbl(['項', '係数', '標準誤差', 'z', 'p値', 'オッズ比（1単位あたり）', `${conf}%信頼区間`],
       R.coef.map(c => [esc(c.label), sig(c.beta, 5), sig(c.se, 4), fix(c.z, 3), { v: pval(c.p), cls: c.kind !== 'intercept' && c.p < R.alpha ? 'sig' : '' },
         c.kind === 'intercept' ? '' : orFmt(c.or), c.kind === 'intercept' ? '' : `${orFmt(c.orCI[0])} 〜 ${orFmt(c.orCI[1])}`]));
     const catVars = R.vars.filter(v => v.type === 'cat');
     for (const v of catVars) h += `<p class="hint">${esc(v.name)}：基準の水準は「${esc(v.ref)}」。${v.counts.map(c => `${esc(c.level)} ${c.events}/${c.n}`).join('、')}（「${esc(ev)}」の件数／件数）</p>`;
-    // 当てはまり
     h += `<h3 class="sec">当てはまり</h3>` + kv([
       ['使ったデータ', `${R.n}件`, R.dropped.length ? `除いた行${R.dropped.length}` : ''], [`「${ev}」`, `${R.events}件`, `${pct(R.events / R.n)}`],
       ['係数1個あたりの件数', fix(R.epv, 1), '10以上が目安'], ['推定方法', R.firth ? 'Firth法' : '最尤法', `${R.iter}回で${R.converged ? '収束' : '未収束'}`],
@@ -311,16 +288,13 @@
     ]);
     if (R.vif.length > 1) h += `<p class="hint">VIF（説明変数どうしの相関の強さ。10を超えると係数が不安定）：${R.coef.slice(1).map((c, k) => `${esc(c.label)} ${fix(R.vif[k], 2)}`).join('、')}。2乗項・交互作用の列は元の変数と相関するのでVIFが大きくなるのが普通です。</p>`;
     h += notes(R.notes);
-    // 予測と逆算
     h += `<h3 class="sec">予測と逆算</h3><p class="hint">条件を入れると「${esc(ev)}」の確率を計算します。グラフもこの条件（動かす変数以外）で描きます。</p><div class="pred" id="predIn">`
       + R.vars.map(v => v.type === 'num'
         ? `<label class="field"><span class="lbl">${esc(v.name)}</span><input type="number" step="any" data-pred="${v.col}" value="${esc(st.pred[v.col] ?? sig(v.mean, 4))}"></label>`
         : `<label class="field"><span class="lbl">${esc(v.name)}</span><select data-pred="${v.col}">${v.levels.map(l => `<option value="${esc(l)}"${(st.pred[v.col] ?? v.ref) === l ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`).join('')
       + `<label class="field"><span class="lbl">確率を</span><select id="goalSel"><option value="below"${st.goal !== 'above' ? ' selected' : ''}>目標以下にしたい</option><option value="above"${st.goal === 'above' ? ' selected' : ''}>目標以上にしたい</option></select></label>`
       + `<label class="field"><span class="lbl">目標の確率（%）</span><input type="number" step="any" min="0.001" max="99.999" id="targetIn" value="${esc(st.target)}"></label></div><div class="pred-out" id="predOut"></div>`;
-    // 判別
     h += `<h3 class="sec">判別（しきい値で「${esc(ev)}」を予測したとき）</h3><div class="inline-opts"><label class="field"><span class="lbl">しきい値（%）</span><input type="number" step="any" min="0" max="100" id="thIn" value="${esc(100 * st.threshold)}"></label></div><div id="confOut"></div>`;
-    // グラフ
     const numVars = R.vars.filter(v => v.type === 'num');
     h += `<h3 class="sec">グラフ</h3>`;
     if (numVars.length >= 2) {
@@ -331,7 +305,6 @@
     h += `<div class="charts">${numVars.length >= 2 ? chartHtml('cMap', '確率の地図', true) + '<p class="hint wide-note" id="mapNote"></p>' : ''}${numVars.map(v => chartHtml(`cEff${v.col}`, `効果_${v.name}`)).join('')}${catVars.map(v => chartHtml(`cCat${v.col}`, `水準_${v.name}`)).join('')}${chartHtml('cForest', 'オッズ比')}${chartHtml('cRoc', 'ROC')}</div>`;
     h += `<div class="tools no-print"><button class="btn" type="button" id="printBtn">印刷・PDF</button><button class="btn" type="button" id="xlsxBtn">結果をExcelで保存</button></div>`;
     out.innerHTML = h;
-    // 入力欄
     $$('#predIn [data-pred]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { st.pred[el.dataset.pred] = el.value; save(); predUpdate(); }));
     $('#targetIn').addEventListener('input', e => { st.target = e.target.value; save(); predUpdate(); });
     $('#goalSel').addEventListener('change', e => { st.goal = e.target.value; save(); predUpdate(); });
@@ -340,7 +313,6 @@
     $('#printBtn').addEventListener('click', () => { $('#printDate').textContent = new Date().toLocaleString('ja-JP'); window.print(); });
     $('#xlsxBtn').addEventListener('click', exportXlsx);
     predUpdate(); confUpdate();
-    // グラフ
     if (numVars.length >= 2) mount('cMap', mapChart);
     numVars.forEach(v => mount(`cEff${v.col}`, () => effectChart(v)));
     catVars.forEach(v => mount(`cCat${v.col}`, () => catChart(v)));
@@ -359,7 +331,6 @@
   const kv = items => `<dl class="kv">${items.map(([k, v, s]) => `<div><dt>${esc(k)}</dt><dd class="num">${v}${s ? ` <small>${esc(s)}</small>` : ''}</dd></div>`).join('')}</dl>`;
   const notes = list => list.length ? `<ul class="log">${list.map(([k, s]) => `<li class="${k}">${esc(s)}</li>`).join('')}</ul>` : '';
 
-  // 予測と逆算の表示
   function predUpdate() {
     if (!R) return;
     const vals = predVals(), r = R.predict(vals), ev = esc(R.event), conf = Math.round((1 - R.alpha) * 1000) / 10;
@@ -371,14 +342,12 @@
       let body;
       if (!iv.est.length) body = `この条件では、${esc(v.name)}をデータの範囲の外まで動かしても確率が${pct(target, 2)}になりません。`;
       else {
-        // 目標の側（以下にしたいなら確率が下がる向き、以上にしたいなら上がる向き）を求める
         const above = st.goal === 'above';
         const band = above ? iv.lower : iv.upper, bandName = above ? '下限' : '上限';
         const lines = iv.est.map(x0 => {
           const d = (v.max - v.min) * 1e-3 || 1e-6;
           const pr = R.predict(Object.assign({}, vals, { [v.col]: x0 + d })).p;
           const side = (above ? pr > target : pr < target) ? '以上' : '以下';
-          // 確実な側：信頼帯の上限（以上にしたいときは下限）が目標になる値のうち、x0 から目標の側にある最も近い値
           const cand = band.filter(u => (side === '以上' ? u >= x0 - 1e-12 : u <= x0 + 1e-12));
           const u = cand.length ? (side === '以上' ? Math.min(...cand) : Math.max(...cand)) : null;
           return `<b>${sig(x0, 4)}</b> ${side}で${pct(target, 2)} ${above ? '超' : '未満'}（推定）${u != null ? `、信頼帯の${bandName}で見ると <b>${sig(u, 4)}</b> ${side}（確実な側）` : `、信頼帯の${bandName}では範囲内に境目なし`}${inRange(x0) ? '' : '　※データの範囲外（外挿）'}`;
@@ -399,7 +368,6 @@
     ]) + `<p class="hint">予測確率が${pct(st.threshold)}以上なら「${ev}」と予測。正解率${pct(c.acc)}。</p>`;
   }
 
-  // ---------- グラフ ----------
   const W = 640, H = 380;
   function axes(s, x0, x1, y0, y1, L, Rm, Tp, B, xl, yl, yFmt, noX) {
     const X0 = v => L + (v - x0) / (x1 - x0) * (W - L - Rm), Y0 = v => H - B - (v - y0) / (y1 - y0) * (H - Tp - B);
@@ -419,14 +387,12 @@
   };
   const markEvent = (x, y, r = 3.6) => `<path d="M${x - r} ${y - r}L${x + r} ${y + r}M${x - r} ${y + r}L${x + r} ${y - r}" stroke="var(--s4)" stroke-width="1.8"/>`;
   const markNon = (x, y, r = 3.2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="var(--ink2)" stroke-width="1.3" stroke-opacity=".75"/>`;
-  // 背景色と強調色を t : 1−t で混ぜた不透明な色（半透明のマスを並べると継ぎ目が濃く見えるため）
   function mix(t) {
     const css = getComputedStyle(document.documentElement);
     const rgb = name => { const h = css.getPropertyValue(name).trim().replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
     const a = rgb('--surface'), b = rgb('--accent');
     return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
   }
-  // 2つの数値変数の確率の地図（ほかの変数は予測の条件に固定）
   function mapChart() {
     const [a, b] = mapVars();
     const va = R.vars.find(v => v.col === a), vb = R.vars.find(v => v.col === b);
@@ -443,7 +409,6 @@
       const p = (P[j][i] + P[j][i + 1] + P[j + 1][i] + P[j + 1][i + 1]) / 4;
       s.push(`<rect x="${(L + i * cw).toFixed(2)}" y="${(H - B - (j + 1) * ch).toFixed(2)}" width="${(cw + 0.6).toFixed(2)}" height="${(ch + 0.6).toFixed(2)}" fill="${mix(0.6 * p)}"/>`);
     }
-    // 等確率線（マーチングスクエア）
     const target = Math.min(0.99999, Math.max(0.00001, (num(st.target) ?? 1) / 100));
     const levels = [...new Set([target, 0.1, 0.5, 0.9].map(v => Number(v.toPrecision(6))))].sort((p, q) => p - q);
     for (const lv of levels) {
@@ -460,16 +425,13 @@
       }
       const isT = lv === Number(target.toPrecision(6));
       s.push(`<path d="${seg.join('')}" fill="none" stroke="${isT ? 'var(--ink)' : 'var(--ink2)'}" stroke-width="${isT ? 2.2 : 1}" ${isT ? '' : 'stroke-dasharray="4 3"'}/>`);
-      // ラベル：線の右端付近
       let best = null;
       for (let j = 0; j <= N; j++) for (let i = N; i >= 0; i--) { if (i < N && (P[j][i] - lv) * (P[j][i + 1] - lv) <= 0) { if (!best || i > best[0]) best = [i, j]; break; } }
       if (best) s.push(`<text x="${(gx(best[0]) - 4).toFixed(1)}" y="${(gy(best[1]) - 4).toFixed(1)}" font-size="11" text-anchor="end" fill="var(--ink)" paint-order="stroke" stroke="var(--surface)" stroke-width="3">${pct(lv, 1)}</text>`);
     }
-    // 実データ
     const iA = R.rows.map(i => R.design.valsOf(i));
     iA.forEach((v, k) => { const x = ax.X(v[a]), y = ax.Y(v[b]); s.push(R.y[k] ? markEvent(x, y) : markNon(x, y)); });
     s.push(`<rect x="${L}" y="${Tp}" width="${W - L - Rm}" height="${H - Tp - B}" fill="none" stroke="var(--line)"/>`);
-    // 色の凡例
     const gy0 = Tp + 6, gh = H - Tp - B - 12;
     for (let k = 0; k < 20; k++) s.push(`<rect x="${W - Rm + 18}" y="${gy0 + gh * (1 - (k + 1) / 20)}" width="12" height="${gh / 20 + 0.5}" fill="${mix(0.6 * (k + 0.5) / 20)}"/>`);
     [0, 0.5, 1].forEach(t => s.push(`<text x="${W - Rm + 34}" y="${gy0 + gh * (1 - t) + 4}" font-size="10" fill="var(--muted)" font-family="var(--f-num)">${Math.round(t * 100)}%</text>`));
@@ -478,7 +440,6 @@
     const note = $('#mapNote'); if (note) note.textContent = others ? `ほかの条件は「予測と逆算」の値に固定：${others}` : '';
     return C.resolveVars(s.join('') + '</svg>');
   }
-  // 1 変数の効果（確率の曲線と信頼帯、実データ、区間ごとの実績）
   function effectChart(v) {
     const vals = predVals(), ev = R.event;
     const pad = (v.max - v.min) * 0.04 || 1, x0 = v.min - pad, x1 = v.max + pad;
@@ -492,10 +453,8 @@
     s.push(`<path d="${d(curve)}" fill="none" stroke="var(--s1)" stroke-width="2.2"/>`);
     const target = Math.min(0.99999, Math.max(0.00001, (num(st.target) ?? 1) / 100));
     s.push(`<line x1="${L}" x2="${W - Rm}" y1="${ax.Y(target)}" y2="${ax.Y(target)}" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="${W - Rm - 4}" y="${ax.Y(target) - 4}" font-size="11" text-anchor="end" fill="var(--ink)" paint-order="stroke" stroke="var(--surface)" stroke-width="3">目標${pct(target, 2)}</text>`);
-    // 実データ（0% と 100% の位置に少しずらして）
     const xs = R.rows.map(i => R.design.valsOf(i)[v.col]);
     xs.forEach((x, k) => { const jit = ((k * 7919) % 13 - 6) * 0.9; s.push(R.y[k] ? markEvent(ax.X(x), ax.Y(1) + 8 + jit * 0.5, 3) : markNon(ax.X(x), ax.Y(0) - 8 - jit * 0.5, 2.6)); });
-    // 区間ごとの実績（件数がほぼ等しい区間）
     const k = Math.max(3, Math.min(8, Math.floor(R.n / 12)));
     const ord = xs.map((x, i) => i).sort((p, q) => xs[p] - xs[q]);
     for (let g = 0; g < k; g++) {
@@ -508,7 +467,6 @@
     legend(s, [['推定', (x, y) => `<line x1="${x - 8}" x2="${x + 6}" y1="${y - 4}" y2="${y - 4}" stroke="var(--s1)" stroke-width="2.5"/>`], ['区間の実績', (x, y) => `<rect x="${x - 4}" y="${y - 8}" width="8" height="8" fill="var(--s2)"/>`], [ev, (x, y) => markEvent(x, y - 4, 3)]]);
     return C.resolveVars(s.join('') + '</svg>');
   }
-  // 区分の水準ごとの予測確率
   function catChart(v) {
     const vals = predVals(), ev = R.event;
     const s = svgOpen(`${v.name}の水準ごとの「${ev}」の確率`);
@@ -527,7 +485,6 @@
     legend(s, [['推定と信頼区間', (x, y) => `<circle cx="${x}" cy="${y - 4}" r="4" fill="var(--s1)"/>`], ['実績（ほかの条件を問わない割合）', (x, y) => `<rect x="${x - 4}" y="${y - 8}" width="8" height="8" fill="var(--s2)"/>`]]);
     return C.resolveVars(s.join('') + '</svg>');
   }
-  // オッズ比（対数目盛り）
   function forestChart() {
     const items = [];
     for (const v of R.vars) if (v.orPerSD != null) items.push({ label: `${v.name}（+1σ = ${sig(v.sd, 3)}）`, or: v.orPerSD, ci: v.orPerSDCI, p: v.p });
@@ -560,7 +517,6 @@
     });
   }
 
-  // ---------- Excel 保存 ----------
   function exportXlsx() {
     if (!R) return;
     const coef = [['項', '係数', '標準誤差', 'z', 'p値', 'オッズ比', 'オッズ比 下限', 'オッズ比 上限']].concat(R.coef.map(c => [c.label, c.beta, c.se, c.z, c.p, c.kind === 'intercept' ? null : c.or, c.kind === 'intercept' ? null : c.orCI[0], c.kind === 'intercept' ? null : c.orCI[1]]));
@@ -570,13 +526,10 @@
     const data = [['行'].concat(names, ['予測確率'])].concat(R.rows.map((i, k) => [i + 1].concat(st.cols.map(c => { const x = num(c.vals[i]); return x != null ? x : c.vals[i]; }), [R.pr[k]])));
     download(X.writeXlsx([{ name: '変数ごと', rows: vars }, { name: '係数', rows: coef }, { name: '当てはまり', rows: fitRows }, { name: 'データと予測', rows: data }]), `${stamp()}_要因解析.xlsx`, XLSX_TYPE);
   }
-  // 印刷は常にライト表示にする
   let themeBeforePrint = null;
   window.addEventListener('beforeprint', () => { themeBeforePrint = document.documentElement.getAttribute('data-theme'); document.documentElement.dataset.theme = 'light'; redrawCharts(); });
   window.addEventListener('afterprint', () => { if (themeBeforePrint == null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = themeBeforePrint; redrawCharts(); });
 
-  // ---------- サンプル ----------
-  // 種の発芽試験（架空のデータ）：温度・水やりの量・土の種類と、発芽したかどうか
   function sample() {
     let s0 = 20261010 >>> 0;
     const u = () => { s0 = (s0 * 1664525 + 1013904223) >>> 0; return (s0 + 0.5) / 4294967296; };
@@ -596,7 +549,6 @@
   }
   $('#sampleBtn').addEventListener('click', sample);
 
-  // ---------- 開始 ----------
   function refreshAll() { grid.render(); renderVars(); save(); compute(); }
   applyTheme(theme);
   renderVars();
