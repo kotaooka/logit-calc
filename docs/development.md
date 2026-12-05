@@ -1,6 +1,6 @@
 # 開発者向け情報（logit-calc）
 
-利用者向けの説明は [README.md](README.md) にあります。
+利用者向けの説明は [README.md](../README.md) にあります。
 
 ## ファイル構成
 
@@ -20,6 +20,7 @@ docs/screenshots/      README 用のスクリーンショット（tools/screensh
 tools/build.py         解説を index.html に埋め込む
 tests/                 テスト（下記）
 .github/workflows/     push 時の自動テスト
+docs/development.md    この文書
 ```
 
 ## 更新して公開するとき
