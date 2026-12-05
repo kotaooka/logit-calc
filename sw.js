@@ -1,4 +1,4 @@
-const VERSION = 'v1.0.7';
+const VERSION = 'v1.0.8';
 const APP_CACHE = `logit-calc-${VERSION}`;
 const FONT_CACHE = 'logit-calc-fonts';
 
