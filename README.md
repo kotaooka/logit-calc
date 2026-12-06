@@ -1,16 +1,36 @@
-# ロジスティック回帰（logit-calc）
+<div align="center">
 
-「合格・不合格」「発生した・しなかった」のように結果が 2 通りのデータと、温度・時間・濃度などの測定値の関係を**ロジスティック回帰**で解析する Web ツールです。どの変数が効いているか、起きる確率はどのくらいか、確率を目標以下（または以上）にするには各変数をいくつにすればよいかを計算します。
+<img src="icons/icon-512.png" width="112" alt="">
 
-**https://kotaooka.github.io/logit-calc/**
+<h1>ロジスティック回帰（logit-calc）</h1>
+
+<p><b>「合格・不合格」「発生した・しなかった」のように結果が 2 通りのデータと、温度・時間・濃度などの測定値の関係をロジスティック回帰で解析する Web ツールです。</b><br>
+どの変数が効いているか、起きる確率はどのくらいか、確率を目標以下（または以上）にするには各変数をいくつにすればよいかを計算します。</p>
+
+<p>
+<a href="https://kotaooka.github.io/logit-calc/"><b>Web 版を開く</b></a> ·
+<a href="https://kotaooka.github.io/qc-workbench/"><b>QC Workbench</b></a> ·
+<a href="#できること"><b>できること</b></a> ·
+<a href="#計算の検証"><b>計算の検証</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/logit-calc/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/kotaooka/logit-calc/test.yml?branch=main&style=flat&label=tests" alt="tests"></a>
+<img src="https://img.shields.io/badge/PWA-offline-1d5c96?style=flat" alt="PWA offline">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/logit-calc?style=flat&color=1d5c96" alt="License"></a>
+</p>
+
+<p>
+<img src="docs/screenshots/result.png" width="800" alt="解析の結果">
+</p>
+
+</div>
 
 - インストールは不要で、ブラウザで開くだけで使えます
 - **入力したデータやファイルは、この端末の外に送りません**。ファイルの読み込みと計算はすべてブラウザの中で行います
 - 画面の字体（BIZ UDPゴシック・IBM Plex Mono）は Google Fonts から読み込むため、開いたときに Google のサーバーへ接続します
 - 入力した値はこの端末のブラウザに自動で保存し、次に開いたときに続きから使えます
 - 一度開けば**オフラインでも動きます**。スマートフォンやPCにアプリとして追加することもできます
-
-![解析の結果](docs/screenshots/result.png)
 
 ## できること
 
