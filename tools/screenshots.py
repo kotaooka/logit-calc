@@ -43,14 +43,14 @@ def route_fonts(page):
 # ---- ここまで共通 ----
 
 
-def open_page(b):
+def open_page(b, path='index.html'):
     pg = b.new_context(service_workers='block', viewport={'width': 1280, 'height': 900}).new_page()
     route_fonts(pg)
-    pg.goto(URL); pg.wait_for_load_state('networkidle')
+    pg.goto(URL.replace('index.html', path)); pg.wait_for_load_state('networkidle')
     pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_load_state('networkidle')
-    ok = pg.evaluate("""async () => { await document.fonts.ready;
-        return [document.fonts.check("15px 'BIZ UDPGothic'", "確率の地図"),
-                document.fonts.check("500 15px 'IBM Plex Mono'", "0.05")]; }""")
+    ok = pg.evaluate("""async (s) => { await document.fonts.ready;
+        return [document.fonts.check("15px 'BIZ UDPGothic'", s),
+                document.fonts.check("500 15px 'IBM Plex Mono'", "0.05")]; }""", 'Probability map' if path.startswith('en/') else '確率の地図')
     assert all(ok), f'フォント未読込: {ok}'
     return pg
 
@@ -64,13 +64,15 @@ def shoot(page, selector, path, height):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    pg = open_page(b)
     OUT.mkdir(parents=True, exist_ok=True)
-    pg.click('#sampleBtn'); pg.wait_for_timeout(1200)
-    pg.click('#themeBtn'); pg.click('#themeBtn'); pg.click('#themeBtn')
-    pg.evaluate("document.querySelector('#toast').hidden = true")
-    shoot(pg, '#out', OUT / 'result.png', 1250)
-    shoot(pg, '#cMap', OUT / 'map.png', 820)
-    shoot(pg, '#varSec', OUT / 'input.png', 520)
+    for path, pre in [('index.html', ''), ('en/index.html', 'en-')]:
+        pg = open_page(b, path)
+        pg.click('#sampleBtn'); pg.wait_for_timeout(1200)
+        pg.click('#themeBtn'); pg.click('#themeBtn'); pg.click('#themeBtn')
+        pg.evaluate("document.querySelector('#toast').hidden = true")
+        shoot(pg, '#out', OUT / f'{pre}result.png', 1250)
+        shoot(pg, '#cMap', OUT / f'{pre}map.png', 820)
+        shoot(pg, '#varSec', OUT / f'{pre}input.png', 520)
+        pg.context.close()
     b.close()
 print('docs/screenshots/ に保存しました')

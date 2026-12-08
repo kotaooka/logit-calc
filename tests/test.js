@@ -111,5 +111,38 @@ throws('値が一定', () => Lg.analyze([['1', '1', '1', '1'], ['OK', 'NG', 'OK'
   same('使った行数', R.n, 6);
 }
 
+{
+  const EN = require('../tools/make-en.js');
+  const { scan } = require('../tools/i18n-scan.js');
+  const DICT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'i18n', 'en.json'), 'utf8'));
+  const built = EN.build();
+  const onDisk = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
+  const visible = html => html.replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<script(?! type="application\/ld\+json")[\s\S]*?<\/script>/g, '');
+  same('英語版：index.html の文に全部訳がある', built.missing, []);
+  same('英語版：en/index.html が作り直されている', onDisk('en/index.html') === built.html, true);
+  same('英語版：js/i18n-en.js が作り直されている', onDisk('js/i18n-en.js') === built.js, true);
+  same('英語版：解説が英語の原稿から埋め込まれている', /<!--EXPLAIN-START-->\n<h1>[A-Z]/.test(built.html), true);
+  same('英語版：en/index.html に日本語が残っていない（言語のリンクを除く）', visible(built.html).replace('>日本語</a>', '></a>').split('\n').filter(l => EN.JA.test(l)), []);
+  const lits = scan();
+  same('英語版：JS のテンプレート文字列に日本語を直接書かない', lits.templates.map(t => t.file + ': ' + t.text.slice(0, 60)), []);
+  same('英語版：JS の日本語の文に全部訳がある', [...new Set(lits.strings.filter(s => EN.JA.test(s.text) && !(s.text in DICT)).map(s => s.text))], []);
+  const used = new Set([...built.used, ...lits.strings.map(s => s.text)]);
+  same('英語版：使っていない訳が無い', Object.keys(DICT).filter(k => !used.has(k)), []);
+  const ph = s => (s.match(/\{\d+\}/g) || []).sort().join();
+  same('英語版：訳に日本語が混ざらない', Object.values(DICT).filter(v => EN.JA.test(v)), []);
+  same('英語版：{0} などの差し込みが原文と同じ', Object.entries(DICT).filter(([k, v]) => ph(k) !== ph(v)).map(([k]) => k), []);
+  global.I18N_EN = DICT;
+  global.document = { documentElement: { lang: 'en' } };
+  delete require.cache[require.resolve('../js/i18n.js')];
+  require('../js/i18n.js');
+  same('英語版：t() が訳と差し込みを返す', [global.I18N.t('列{0}', 3), global.I18N.t('切片'), global.I18N.t('ABC')], ['Column 3', 'Intercept', 'ABC']);
+  same('英語版：計算の注意も英語になる', /^Removed 1 row/.test(Lg.analyze([['1', '2', '', '3', '4', '5'], ['OK', 'NG', 'OK', 'NG', 'OK', 'NG']], base).notes.find(n => n[0] === 'info')[1]), true);
+  global.document.documentElement.lang = 'ja';
+  delete require.cache[require.resolve('../js/i18n.js')];
+  require('../js/i18n.js');
+  same('英語版：日本語では t() が原文に差し込む', global.I18N.t('列{0}', 3), '列3');
+  delete global.document; delete global.I18N; delete global.I18N_EN;
+}
+
 console.log(`${checks} 項目中 ${checks - fails} 項目一致`);
 if (fails) process.exit(1);

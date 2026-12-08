@@ -1,5 +1,6 @@
 (function (root) {
   'use strict';
+  const tr = (s, ...a) => (root.I18N ? root.I18N.t(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i])));
   const S = typeof module !== 'undefined' && module.exports ? require('./stats.js') : root.CpkStats;
   const { gammaQ, normSf, normPpf } = S;
   const chi2Sf = (x, df) => (x <= 0 ? 1 : gammaQ(df / 2, x / 2));
@@ -117,12 +118,12 @@
   }
 
   function design(cols, spec) {
-    const names = spec.names || cols.map((_, i) => `列${i + 1}`);
+    const names = spec.names || cols.map((_, i) => tr('列{0}', i + 1));
     const xs = spec.x || [];
-    if (spec.y == null) throw new Error('目的変数（2種類の値を持つ結果の列）を選んでください');
-    if (!xs.length) throw new Error('説明変数を1つ以上選んでください');
+    if (spec.y == null) throw new Error(tr('目的変数（2種類の値を持つ結果の列）を選んでください'));
+    if (!xs.length) throw new Error(tr('説明変数を1つ以上選んでください'));
     const ylv = levelsOf(cols[spec.y]);
-    if (ylv.length !== 2) throw new Error(`目的変数「${names[spec.y]}」の値が${ylv.length}種類です（2種類である必要があります）`);
+    if (ylv.length !== 2) throw new Error(tr('目的変数「{0}」の値が{1}種類です（2種類である必要があります）', names[spec.y], ylv.length));
     const event = spec.event != null && ylv.includes(key(spec.event)) ? key(spec.event) : guessEvent(ylv);
     const nonEvent = ylv.find(l => l !== event);
     const used = [spec.y, ...xs.map(t => t.col)];
@@ -139,15 +140,15 @@
       const lv = levelsOf(rows.map(i => cols[t.col][i])).sort();
       const ref = t.ref != null && lv.includes(key(t.ref)) ? key(t.ref) : lv[0];
       cat[t.col] = { levels: lv, ref, others: lv.filter(l => l !== ref) };
-      if (lv.length < 2) throw new Error(`説明変数「${names[t.col]}」の水準が1種類だけです`);
+      if (lv.length < 2) throw new Error(tr('説明変数「{0}」の水準が1種類だけです', names[t.col]));
     }
-    const terms = [{ label: '切片', vars: [], kind: 'intercept', f: () => 1 }];
+    const terms = [{ label: tr('切片'), vars: [], kind: 'intercept', f: () => 1 }];
     for (const t of xs) {
       if (t.type === 'num') {
         terms.push({ label: names[t.col], vars: [t.col], kind: 'main', col: t.col, f: v => v[t.col] });
         if (t.sq) terms.push({ label: `${names[t.col]}²`, vars: [t.col], kind: 'sq', col: t.col, f: v => v[t.col] * v[t.col] });
       } else {
-        for (const l of cat[t.col].others) terms.push({ label: `${names[t.col]}＝${l}`, vars: [t.col], kind: 'dummy', col: t.col, level: l, f: v => (v[t.col] === l ? 1 : 0) });
+        for (const l of cat[t.col].others) terms.push({ label: tr('{0}＝{1}', names[t.col], l), vars: [t.col], kind: 'dummy', col: t.col, level: l, f: v => (v[t.col] === l ? 1 : 0) });
       }
     }
     for (const [a, b] of spec.inter || []) {
@@ -168,13 +169,13 @@
     const alpha = opt.alpha != null ? opt.alpha : 0.05;
     const z = normPpf(1 - alpha / 2);
     const events = sum(y);
-    if (n < p + 1) throw new Error(`使えるデータが${n}行です。推定する係数（${p}個）より多い行が必要です`);
-    if (events === 0 || events === n) throw new Error(`「${D.event}」が${events === 0 ? '1件もありません' : 'すべての行です'}。両方の結果が必要です`);
+    if (n < p + 1) throw new Error(tr('使えるデータが{0}行です。推定する係数（{1}個）より多い行が必要です', n, p));
+    if (events === 0 || events === n) throw new Error(events === 0 ? tr('「{0}」が1件もありません。両方の結果が必要です', D.event) : tr('「{0}」がすべての行です。両方の結果が必要です', D.event));
     const m = new Array(p).fill(0), s = new Array(p).fill(1);
     for (let j = 1; j < p; j++) {
       const col = X.map(r => r[j]); m[j] = sum(col) / n;
       s[j] = Math.sqrt(sum(col.map(v => (v - m[j]) ** 2)) / (n - 1));
-      if (!(s[j] > 0)) throw new Error(`「${terms[j].label}」の値がすべて同じです（使える行で1種類だけ）`);
+      if (!(s[j] > 0)) throw new Error(tr('「{0}」の値がすべて同じです（使える行で1種類だけ）', terms[j].label));
     }
     const Z = X.map(r => r.map((v, j) => (j === 0 ? 1 : (v - m[j]) / s[j])));
     const logDetT = -sum(s.slice(1).map(Math.log));
@@ -185,14 +186,14 @@
       const big = fit.beta.slice(1).some(v => Math.abs(v) > 12);
       const extreme = fit.pr.filter(v => v < 1e-9 || v > 1 - 1e-9).length;
       separation = !fit.converged || fit.singular || (big && extreme > 0);
-      if (separation && method === 'auto') { method = 'firth'; notes.push(['warn', 'データが完全（または準完全）に分離しているため、最尤法では係数が無限大に発散します。Firth法（罰則つき最尤法）で計算しました']); }
-      else if (separation) notes.push(['err', 'データが分離しているため、最尤法の係数・標準誤差は信頼できません。Firth法を選んでください']);
+      if (separation && method === 'auto') { method = 'firth'; notes.push(['warn', tr('データが完全（または準完全）に分離しているため、最尤法では係数が無限大に発散します。Firth法（罰則つき最尤法）で計算しました')]); }
+      else if (separation) notes.push(['err', tr('データが分離しているため、最尤法の係数・標準誤差は信頼できません。Firth法を選んでください')]);
       else method = 'ml';
     }
     if (method === 'firth') fit = fitCore(Z, y, true);
     const firth = method === 'firth';
-    if (!fit.converged) notes.push(['warn', `計算が収束しませんでした（${fit.iter}回）。結果は参考値です`]);
-    if (!fit.L) throw new Error('情報行列が特異です。説明変数どうしが完全に相関していないか（同じ内容の列、区分の水準の組み合わせ）を確認してください');
+    if (!fit.converged) notes.push(['warn', tr('計算が収束しませんでした（{0}回）。結果は参考値です', fit.iter)]);
+    if (!fit.L) throw new Error(tr('情報行列が特異です。説明変数どうしが完全に相関していないか（同じ内容の列、区分の水準の組み合わせ）を確認してください'));
     const T = Array.from({ length: p }, (_, i) => new Float64Array(p));
     T[0][0] = 1;
     for (let j = 1; j < p; j++) { T[j][j] = 1 / s[j]; T[0][j] = -m[j] / s[j]; }
@@ -242,11 +243,11 @@
     const roc = rocCurve(y, pr);
     const vif = vifOf(X);
     const epv = Math.min(events, n - events) / (p - 1);
-    if (D.dropped.length) notes.push(['info', `空欄または数値でないセルがある${D.dropped.length}行を除きました（${D.dropped.slice(0, 8).map(i => i + 1).join('、')}${D.dropped.length > 8 ? ' ほか' : ''}行目）`]);
-    if (epv < 10) notes.push(['warn', `少ない方の結果（${Math.min(events, n - events)}件）が、推定する係数1個あたり${epv.toFixed(1)}件です。10件以上が目安で、少ないと係数が過大に出やすくなります${firth ? '' : '（Firth法を使うと偏りを抑えられます）'}`]);
-    vif.forEach((v, k) => { const tm = terms[k + 1]; if (v > 10 && tm.kind === 'main') notes.push(['warn', `「${tm.label}」のVIFが${v.toFixed(1)}です。ほかの説明変数と強く相関しているため、係数の解釈に注意してください`]); });
-    if (hl && hl.p < 0.05) notes.push(['warn', `Hosmer-Lemeshow検定で当てはまりが悪い（p = ${hl.p.toFixed(3)}）。2乗項や交互作用、見落としている変数がないか確認してください`]);
-    if (firth) notes.push(['info', 'Firth法のp値は罰則つき尤度比検定、係数の信頼区間はWaldの区間です']);
+    if (D.dropped.length) notes.push(['info', tr(D.dropped.length > 8 ? '空欄または数値でないセルがある{0}行を除きました（{1} ほか行目）' : '空欄または数値でないセルがある{0}行を除きました（{1}行目）', D.dropped.length, D.dropped.slice(0, 8).map(i => i + 1).join(tr('、')))]);
+    if (epv < 10) notes.push(['warn', tr(firth ? '少ない方の結果（{0}件）が、推定する係数1個あたり{1}件です。10件以上が目安で、少ないと係数が過大に出やすくなります' : '少ない方の結果（{0}件）が、推定する係数1個あたり{1}件です。10件以上が目安で、少ないと係数が過大に出やすくなります（Firth法を使うと偏りを抑えられます）', Math.min(events, n - events), epv.toFixed(1))]);
+    vif.forEach((v, k) => { const tm = terms[k + 1]; if (v > 10 && tm.kind === 'main') notes.push(['warn', tr('「{0}」のVIFが{1}です。ほかの説明変数と強く相関しているため、係数の解釈に注意してください', tm.label, v.toFixed(1))]); });
+    if (hl && hl.p < 0.05) notes.push(['warn', tr('Hosmer-Lemeshow検定で当てはまりが悪い（p = {0}）。2乗項や交互作用、見落としている変数がないか確認してください', hl.p.toFixed(3))]);
+    if (firth) notes.push(['info', tr('Firth法のp値は罰則つき尤度比検定、係数の信頼区間はWaldの区間です')]);
     const rowFor = vals => terms.map(tm => tm.f(vals));
     function predict(vals) {
       const x = rowFor(vals);

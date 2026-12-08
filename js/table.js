@@ -1,5 +1,6 @@
 (function (root) {
   'use strict';
+  const tr = (s, ...a) => (root.I18N ? root.I18N.t(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i])));
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const NUM_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   function toNum(v) {
@@ -26,7 +27,7 @@
         for (let c = 0; c < Cn; c++) {
           const v = opts.get(r, c) ?? '';
           const bad = kind === 'num' && v !== '' && toNum(v) == null;
-          h += `<td class="${opts.colClass ? opts.colClass(c) : ''}"><input class="${kind === 'text' ? 'txt' : ''}${bad ? ' bad' : ''}" data-r="${r}" data-c="${c}" value="${esc(v)}" inputmode="${kind === 'num' ? 'decimal' : 'text'}" autocomplete="off" spellcheck="false" aria-label="${r + 1}行${c + 1}列"></td>`;
+          h += `<td class="${opts.colClass ? opts.colClass(c) : ''}"><input class="${kind === 'text' ? 'txt' : ''}${bad ? ' bad' : ''}" data-r="${r}" data-c="${c}" value="${esc(v)}" inputmode="${kind === 'num' ? 'decimal' : 'text'}" autocomplete="off" spellcheck="false" aria-label="${tr('{0}行{1}列', r + 1, c + 1)}"></td>`;
         }
         h += '</tr>';
       }
