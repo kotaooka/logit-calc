@@ -7,6 +7,13 @@ NAME = ["ロジスティック回帰"]
 SUBTITLE = ["合否・発生の有無と", "測定値の関係をロジスティック回帰で"]
 CHIPS = [["オッズ比", "尤度比検定", "Firth法"], ["確率の地図", "条件の逆算"]]
 FIG_W = 380
+EN = "--en" in __import__("sys").argv
+if EN:
+    __import__("sys").argv.remove("--en")
+    OUT = "og-en.png"
+    NAME = ["Logistic", "Regression"]
+    SUBTITLE = ["Relate pass/fail outcomes to", "measurements with logistic regression"]
+    CHIPS = [["Odds ratio", "LR test", "Firth"], ["Probability map", "Inverse prediction"]]
 
 
 def figure(d, font):
@@ -18,7 +25,7 @@ def figure(d, font):
     ty = base - (base - top) * 0.2
     for x in range(0, FIG_W, 14):
         d.line([(x * K, ty * K), (min(x + 8, FIG_W) * K, ty * K)], fill=(255, 255, 255, 170), width=3 * K)
-    d.text(((FIG_W - 8) * K, (ty - 12) * K), "目標の確率", font=font("Regular", 21), fill=SOFT, anchor="rb")
+    d.text(((FIG_W - 8) * K, (ty - 12) * K), "Target probability" if EN else "目標の確率", font=font("Regular", 21), fill=SOFT, anchor="rb")
     curve = [(x * K, (base - (base - top) * p(x)) * K) for x in range(0, FIG_W + 1, 2)]
     d.line(curve, fill=(255, 255, 255), width=7 * K, joint="curve")
     r = 9

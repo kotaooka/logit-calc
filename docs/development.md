@@ -5,7 +5,11 @@
 ## ファイル構成
 
 ```
-index.html             画面（スタイルを含む）。解説は docs/explanation.md から埋め込む
+index.html             画面（スタイルを含む）。日本語版。解説は docs/explanation.md から埋め込む
+en/index.html          英語版の画面。tools/make-en.js が index.html と i18n/en.json から作り、tools/build.py が解説（docs/explanation.en.md）を埋め込む（手で直さない）
+i18n/en.json           英語の訳（日本語の文 → 英語の文の辞書）
+js/i18n.js             画面の文を <html lang> に合わせて訳す I18N.t()。{0} などに値を差し込む
+js/i18n-en.js          英語の辞書（window.I18N_EN）。tools/make-en.js が作る（手で直さない）
 js/logit.js            ロジスティック回帰の計算（最尤法・Firth 法・検定・適合度・予測・逆算）。Node でも読み込み可
 js/stats.js            分布関数（cpk-calc・msa-calc と同じファイル）
 js/table.js            入力表（キー操作・複数セルの貼り付け。msa-calc と同じファイル）
@@ -15,10 +19,14 @@ js/app.js              画面処理
 sw.js                  オフライン用のキャッシュ処理（Service Worker）
 manifest.webmanifest   アプリとして追加するための設定
 icons/                 アプリアイコン（tools/make_icons.py で作成）
-og.png                 SNS 共有用の画像（tools/make_og.py で作成）
-docs/explanation.md    「解説」タブの原稿
+og.png / og-en.png     SNS 共有用の画像（tools/make_og.py で作成。英語は --en）
+docs/explanation.md    「解説」タブの原稿（docs/explanation.en.md は英語版の原稿）
+README.en.md           英語の README
 docs/screenshots/      README 用のスクリーンショット（tools/screenshots.py で撮影）
-tools/build.py         解説を index.html に埋め込む
+tools/build.py         解説を index.html に埋め込み、tools/make-en.js で英語版を作って英語の解説を埋め込む
+tools/make-en.js       英語版（en/index.html・js/i18n-en.js）を作る
+tools/i18n-scan.js     JS の文字列を集める（訳の漏れのテストで使う）
+tools/check-en.js      日本語版と英語版を Playwright で開いて比べる
 tools/screenshots.py   docs/screenshots/ を撮り直す
 tools/make_og.py       og.png（SNS 共有用の画像）を作る
 tests/                 テスト（下記）
@@ -28,9 +36,19 @@ docs/development.md    この文書
 
 ## 更新して公開するとき
 
-- 解説を直すときは `docs/explanation.md` を編集し、`python tools/build.py`（Python 3.11 以上で `pip install markdown`）で index.html に埋め込んでください。埋め込み忘れは CI で検出します
+- 解説を直すときは `docs/explanation.md`（英語は `docs/explanation.en.md`）を編集し、`python tools/build.py`（Python 3.11 以上で `pip install markdown`、Node が要る）で index.html と en/index.html に埋め込んでください。埋め込み忘れは CI で検出します
 - `js/stats.js`・`js/xlsx.js`・`js/charts.js`・`js/table.js` はほかのツールと共通です。直すときは両方に反映してください
 - GitHub Pages は main ブランチのルートを公開しています
+
+## 英語版
+
+- 画面の文を変えたら、`i18n/en.json` に訳を足して `python tools/build.py` を実行する（中で `node tools/make-en.js` を呼ぶ）。訳が無い文があると、一覧を出して終了コード 1 で止まる
+- `js/` の画面の文は `tx('日本語の文')`（`I18N.t`）で囲む。値は `tx('{0}行 × {1}列を読み取りました', r, c)` のように `{0}` で差し込む（テンプレート文字列に日本語を直接書かない）。`js/logit.js`・`js/table.js`・`js/xlsx.js` は Node でも動くように、`I18N` が無ければ原文に差し込む
+- 英語は数値と単位の間を空け（`95 %`）、生成のときに改行しない空白（U+00A0）に置き換える。`pct()` などコードで作る `%` も英語版では U+00A0 をはさむ
+- 読み込むデータを解釈する文字列（結果の列名・事象の値・番号の列名の正規表現、Shift_JIS の CSV の読み込み）は訳さない
+- `js/stats.js` の日本語の文は工程能力の関数（このツールでは使わない）の中だけなので、訳の漏れの検査（`tools/i18n-scan.js`）の対象にしない
+- `node tests/test.js` が、訳の漏れ・使っていない訳・生成したファイルの食い違い・英語版に残った日本語・`{0}` の不一致・計算の注意が英語になることを確かめる
+- 画面の動作は `node tools/check-en.js`（Playwright）で確かめる。日本語版と英語版でサンプルデータに同じ設定（推定方法・有意水準・目標・しきい値・2乗項・交互作用・基準の水準・使う変数・予測の条件）を入れて表の数値が一致すること、不正な入力・解説タブ・ボタン・確認の文のあとで英語版に日本語が残らないこと、言語のリンク
 
 ## テスト
 
@@ -59,7 +77,7 @@ Python 3.11 以上で動かします（`tools/build.py` が使う markdown の�
 
 ### `tools/screenshots.py`
 
-- README 用のスクリーンショットを撮り直す（`docs/screenshots/` に保存）。例題を読み込んだ結果・確率の地図・変数の設定を PC 幅（1280）で撮る
+- README 用のスクリーンショットを撮り直す（`docs/screenshots/` に保存）。例題を読み込んだ結果・確率の地図・変数の設定を PC 幅（1280）で撮る。英語版も `en-*.png` として撮る
 - スクリプトが自分で一時的な HTTP サーバーを立てて `index.html` を開く（別のウィンドウで `python -m http.server` を起動しなくてよい）。Service Worker は止めて撮る
 - 画面と同じ字体（BIZ UDPゴシック・IBM Plex Mono）で撮るため、Google Fonts への要求を FONT_DIR の字体で返す。字体が読めていなければ中断する
 
@@ -78,4 +96,5 @@ python tools/screenshots.py FONT_DIR
 ```
 pip install pillow
 python tools/make_og.py [TTF のフォルダ]
+python tools/make_og.py --en [TTF のフォルダ]   # og-en.png
 ```
