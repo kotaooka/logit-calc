@@ -93,6 +93,20 @@ async function leftovers(page) {
   const ja = await open('', null), en = await open('en/', null);
   await check(en, '開いた直後');
   for (const p of [ja, en]) { await p.click('#sampleBtn'); await p.waitForTimeout(400); }
+  // 区分の変数の「基準の水準」の欄が、計算に使った基準（結果の注記）と同じ
+  for (const [lang, p] of [['ja', ja], ['en', en]]) {
+    const r = await p.evaluate(() => {
+      const sels = [...document.querySelectorAll('#varBody select[data-k="ref"]')].map(s => [s.closest('tr').querySelector('b').textContent, s.value]);
+      const hints = [...document.querySelectorAll('p.hint')].map(h => h.textContent);
+      return sels.map(([name, shown]) => {
+        const h = hints.find(t => t.startsWith(name + '：') || t.startsWith(name + ': ')) || '';
+        const m = h.match(/基準の水準は「([^」]*)」|reference level "([^"]*)"/);
+        return { name, shown, used: m ? (m[1] ?? m[2]) : null };
+      });
+    });
+    if (!r.length) problems.push(`区分の説明変数が無く、基準の水準の欄を確かめられない（${lang}）`);
+    r.filter(x => x.shown !== x.used).forEach(x => problems.push(`基準の水準の欄が「${x.shown}」で、計算の基準「${x.used}」と違う（${lang} ${x.name}）`));
+  }
   let compared = 0;
   for (const step of STEPS) {
     for (const p of [ja, en]) { await step.act(p); await p.waitForTimeout(700); }

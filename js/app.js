@@ -185,7 +185,8 @@
       let sum = tx('{0}件', vals.length);
       if (g === 'num') { const xs = vals.map(num); sum += tx('、{0} 〜 {1}', sig(Math.min(...xs)), sig(Math.max(...xs))); }
       else if (lv.length) sum += tx('、{0}種類（{1}）', lv.length, lv.slice(0, 5).map(esc).join(EN ? ', ' : '・') + (lv.length > 5 ? '…' : ''));
-      const refSel = role === 'x' && type === 'cat' && lv.length ? `<select data-k="ref" data-i="${i}">${lv.map(l => `<option value="${esc(l)}"${(c.ref || lv[0]) === l ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>` : '';
+      const rl = [...lv].sort(), ref = rl.includes(c.ref) ? c.ref : rl[0];
+      const refSel = role === 'x' && type === 'cat' && rl.length ? `<select data-k="ref" data-i="${i}">${rl.map(l => `<option value="${esc(l)}"${ref === l ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>` : '';
       const typeSel = role === 'y' ? tx('2値') : '<select data-k="type" data-i="' + i + '"><option value="num"' + (type === 'num' ? ' selected' : '') + (g !== 'num' ? ' disabled' : '') + '>' + tx('数値') + '</option><option value="cat"' + (type === 'cat' ? ' selected' : '') + '>' + tx('区分') + '</option></select>';
       const sqChk = role === 'x' && type === 'num' ? '<label class="chk"><input type="checkbox" data-k="sq" data-i="' + i + '"' + (c.sq ? ' checked' : '') + '>' + tx('入れる') + '</label>' : '';
       return `<tr><td class="l"><b>${esc(c.name)}</b></td>
