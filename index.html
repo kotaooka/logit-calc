@@ -182,6 +182,7 @@ dl.kv dd small { color: var(--ink2); font-size: .74rem; }
 .btn.danger { color: var(--ng); }
 .saved { color: var(--ok); }
 .grid-wrap { overflow: auto; max-height: 520px; border: 1px solid var(--line); border-radius: var(--r); margin-top: 8px; }
+.grid-wrap:empty { height: 520px; }
 table.grid { border-collapse: separate; border-spacing: 0; min-width: 0; font-size: .9rem; }
 table.grid th, table.grid td { padding: 0; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
 table.grid thead th { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 4px; vertical-align: top; }
@@ -322,20 +323,32 @@ html[lang="en"] .txt, html[lang="en"] dl.kv dd small { font-family: var(--f-ui);
 
     <div class="box" id="varSec">
       <h2><span class="step">2</span>変数の設定</h2>
-      <div class="tbl-wrap"><table class="vars"><thead><tr><th class="l">列</th><th class="l">使い方</th><th class="l">種類</th><th class="l">2乗項</th><th class="l">基準の水準</th><th class="l">データの要約</th></tr></thead><tbody id="varBody"></tbody></table></div>
+      <div class="tbl-wrap"><table class="vars"><thead><tr><th class="l">列</th><th class="l">使い方</th><th class="l">種類</th><th class="l">2乗項</th><th class="l">基準の水準</th><th class="l">データの要約</th></tr></thead><tbody id="varBody"><tr><td class="l"><b>結果</b></td>
+        <td class="l"><select data-k="role" data-i="0"><option value="y">結果（目的変数）</option><option value="x">説明変数</option><option value="none" selected="">使わない</option></select></td>
+        <td class="l"><select data-k="type" data-i="0"><option value="num" disabled="">数値</option><option value="cat" selected="">区分</option></select></td>
+        <td class="l"></td>
+        <td class="l"></td><td class="sum">0件</td></tr><tr><td class="l"><b>説明変数1</b></td>
+        <td class="l"><select data-k="role" data-i="1"><option value="y">結果（目的変数）</option><option value="x">説明変数</option><option value="none" selected="">使わない</option></select></td>
+        <td class="l"><select data-k="type" data-i="1"><option value="num" disabled="">数値</option><option value="cat" selected="">区分</option></select></td>
+        <td class="l"></td>
+        <td class="l"></td><td class="sum">0件</td></tr><tr><td class="l"><b>説明変数2</b></td>
+        <td class="l"><select data-k="role" data-i="2"><option value="y">結果（目的変数）</option><option value="x">説明変数</option><option value="none" selected="">使わない</option></select></td>
+        <td class="l"><select data-k="type" data-i="2"><option value="num" disabled="">数値</option><option value="cat" selected="">区分</option></select></td>
+        <td class="l"></td>
+        <td class="l"></td><td class="sum">0件</td></tr></tbody></table></div>
       <div class="inline-opts">
-        <label class="field"><span class="lbl">起きた方の結果（確率を求める側）</span><select id="eventSel"></select></label>
+        <label class="field"><span class="lbl">起きた方の結果（確率を求める側）</span><select id="eventSel" disabled=""><option>（結果の列を選んでください）</option></select></label>
       </div>
       <div id="interBox"></div>
       <div class="inline-opts">
         <span class="lbl">推定方法</span>
-        <div class="seg" id="methodSeg"><button type="button" data-v="auto">自動</button><button type="button" data-v="ml">最尤法</button><button type="button" data-v="firth">Firth法</button></div>
+        <div class="seg" id="methodSeg"><button type="button" data-v="auto" aria-pressed="true">自動</button><button type="button" data-v="ml" aria-pressed="false">最尤法</button><button type="button" data-v="firth" aria-pressed="false">Firth法</button></div>
         <label class="field"><span class="lbl">有意水準</span><input type="number" id="alphaIn" step="0.01" min="0.001" max="0.5"></label>
       </div>
       <p class="hint">自動：データが分離している（ある値を境に結果が完全に分かれる）ときだけFirth法を使います。</p>
     </div>
 
-    <div class="box" id="out"></div>
+    <div class="box" id="out"><h2><span class="step">3</span>結果</h2><p class="empty">データを入力するか、「サンプルデータで試す」を押してください。</p></div>
   </section>
 
   <section data-panel="explain" hidden>

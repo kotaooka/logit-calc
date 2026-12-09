@@ -1,4 +1,5 @@
 window.I18N_EN = {
+  "0件": "0 rows",
   "1 − 特異度（誤って予測した割合）": "1 − specificity (false positive rate)",
   "10以上が目安": "10 or more recommended",
   "1σあたりのオッズ比": "Odds ratio per 1 SD",
