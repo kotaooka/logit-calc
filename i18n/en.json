@@ -7,7 +7,7 @@
   "表示テーマを切り替え": "Switch theme",
   "2値データの要因解析": "Binary outcome analysis",
   "解析": "Analysis",
-  "解説": "Explanation",
+  "解説": "Guide",
   "データ": "Data",
   "1行が1件（1回の試験・1個の観測）です。結果の列（合格／不合格、あり／なし、1／0など2種類の値）と、説明に使う数値の列を並べます。区分（種類・グループなど）の列も使えます。": "One row per observation (one trial or one item). Enter an outcome column (two values such as pass/fail, yes/no, or 1/0) and numeric predictor columns. Categorical columns (type, group, and so on) also work.",
   "Excel・CSVを読み込む": "Load Excel or CSV",

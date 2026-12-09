@@ -199,7 +199,7 @@ window.I18N_EN = {
   "表示：自動": "Theme: Auto",
   "見出しの行とデータの行が必要です": "A header row and at least one data row are needed",
   "解析": "Analysis",
-  "解説": "Explanation",
+  "解説": "Guide",
   "計算が収束しませんでした（{0}回）。結果は参考値です": "The fit did not converge ({0} iterations). Treat the results as rough values.",
   "説明変数": "Predictor",
   "説明変数1": "Predictor 1",
