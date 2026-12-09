@@ -133,6 +133,7 @@ window.I18N_EN = {
   "区分": "Categorical",
   "区間の実績": "Binned rate",
   "印刷・PDF": "Print / PDF",
+  "合否・発生の有無のような 2 値の結果と、測定値の関係をロジスティック回帰で解析する": "Analyzes how a binary outcome such as pass/fail or occurrence depends on measured values with logistic regression",
   "合否・発生の有無のような2値の結果と、温度・時間・濃度などの測定値の関係をロジスティック回帰で解析し、起きる確率と条件の限界をブラウザだけで計算する": "Analyzes how a binary outcome such as pass/fail depends on measurements such as temperature, time, or concentration with logistic regression, and computes the event probability and the limiting conditions, all in your browser",
   "向き": "Direction",
   "土": "Soil",
