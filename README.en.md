@@ -66,7 +66,7 @@ It shows which variables matter, how likely the event is, and what value of each
 
 ## Calculation definitions
 
-The formulas and references are in the "Explanation" tab of the app (source: [docs/explanation.en.md](docs/explanation.en.md)).
+The formulas and references are in the "Guide" tab of the app (source: [docs/explanation.en.md](docs/explanation.en.md)).
 
 ## Notes on use
 
