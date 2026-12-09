@@ -183,6 +183,7 @@ dl.kv dd small { color: var(--ink2); font-size: .74rem; }
 .btn.danger { color: var(--ng); }
 .saved { color: var(--ok); }
 .grid-wrap { overflow: auto; max-height: 520px; border: 1px solid var(--line); border-radius: var(--r); margin-top: 8px; }
+.grid-wrap:empty { height: 520px; }
 table.grid { border-collapse: separate; border-spacing: 0; min-width: 0; font-size: .9rem; }
 table.grid th, table.grid td { padding: 0; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
 table.grid thead th { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 4px; vertical-align: top; }
@@ -323,20 +324,32 @@ html[lang="en"] .txt, html[lang="en"] dl.kv dd small { font-family: var(--f-ui);
 
     <div class="box" id="varSec">
       <h2><span class="step">2</span>Variables</h2>
-      <div class="tbl-wrap"><table class="vars"><thead><tr><th class="l">Column</th><th class="l">Role</th><th class="l">Type</th><th class="l">Squared term</th><th class="l">Reference level</th><th class="l">Summary</th></tr></thead><tbody id="varBody"></tbody></table></div>
+      <div class="tbl-wrap"><table class="vars"><thead><tr><th class="l">Column</th><th class="l">Role</th><th class="l">Type</th><th class="l">Squared term</th><th class="l">Reference level</th><th class="l">Summary</th></tr></thead><tbody id="varBody"><tr><td class="l"><b>Result</b></td>
+        <td class="l"><select data-k="role" data-i="0"><option value="y">Outcome (response)</option><option value="x">Predictor</option><option value="none" selected="">Not used</option></select></td>
+        <td class="l"><select data-k="type" data-i="0"><option value="num" disabled="">Numeric</option><option value="cat" selected="">Categorical</option></select></td>
+        <td class="l"></td>
+        <td class="l"></td><td class="sum">0 rows</td></tr><tr><td class="l"><b>Predictor 1</b></td>
+        <td class="l"><select data-k="role" data-i="1"><option value="y">Outcome (response)</option><option value="x">Predictor</option><option value="none" selected="">Not used</option></select></td>
+        <td class="l"><select data-k="type" data-i="1"><option value="num" disabled="">Numeric</option><option value="cat" selected="">Categorical</option></select></td>
+        <td class="l"></td>
+        <td class="l"></td><td class="sum">0 rows</td></tr><tr><td class="l"><b>Predictor 2</b></td>
+        <td class="l"><select data-k="role" data-i="2"><option value="y">Outcome (response)</option><option value="x">Predictor</option><option value="none" selected="">Not used</option></select></td>
+        <td class="l"><select data-k="type" data-i="2"><option value="num" disabled="">Numeric</option><option value="cat" selected="">Categorical</option></select></td>
+        <td class="l"></td>
+        <td class="l"></td><td class="sum">0 rows</td></tr></tbody></table></div>
       <div class="inline-opts">
-        <label class="field"><span class="lbl">Event (outcome to predict)</span><select id="eventSel"></select></label>
+        <label class="field"><span class="lbl">Event (outcome to predict)</span><select id="eventSel" disabled=""><option>(Choose an outcome)</option></select></label>
       </div>
       <div id="interBox"></div>
       <div class="inline-opts">
         <span class="lbl">Method</span>
-        <div class="seg" id="methodSeg"><button type="button" data-v="auto">Auto</button><button type="button" data-v="ml">Maximum likelihood</button><button type="button" data-v="firth">Firth's method</button></div>
+        <div class="seg" id="methodSeg"><button type="button" data-v="auto" aria-pressed="true">Auto</button><button type="button" data-v="ml" aria-pressed="false">Maximum likelihood</button><button type="button" data-v="firth" aria-pressed="false">Firth's method</button></div>
         <label class="field"><span class="lbl">Significance level</span><input type="number" id="alphaIn" step="0.01" min="0.001" max="0.5"></label>
       </div>
       <p class="hint">Auto: uses Firth's method only when the data are separated (the outcome splits completely at some value).</p>
     </div>
 
-    <div class="box" id="out"></div>
+    <div class="box" id="out"><h2><span class="step">3</span>Result</h2><p class="empty">Enter data or select "Try sample data".</p></div>
   </section>
 
   <section data-panel="explain" hidden>

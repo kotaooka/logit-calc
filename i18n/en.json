@@ -218,5 +218,7 @@
   "ZIPの中央ディレクトリが壊れています": "The ZIP central directory is corrupt.",
   "未対応の圧縮方式です（{0}）": "Unsupported compression method ({0}).",
   "Excel（.xlsx）ファイルとして読み込めません（xl/workbook.xmlがありません）": "Cannot read this as an Excel (.xlsx) file (xl/workbook.xml is missing).",
-  "ワークシートが見つかりません": "No worksheet found."
+  "ワークシートが見つかりません": "No worksheet found.",
+
+  "0件": "0 rows"
 }

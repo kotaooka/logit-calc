@@ -128,11 +128,33 @@ async function leftovers(page) {
     await check(p, c.name);
     await p.context().close();
   }
+  const LATE = ['#varBody', '#eventSel', '#methodSeg', '#out'];
+  let shifts = 0;
+  for (const lang of ['', 'en/']) {
+    const fresh = fs.readFileSync(path.join(ROOT, lang, 'index.html'), 'utf8');
+    for (const width of [390, 1280]) {
+      const c2 = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 800 } });
+      await c2.route(/\.js$/, async r => { await new Promise(z => setTimeout(z, 400)); await r.continue(); });
+      await c2.addInitScript(() => { window.__cls = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+      const pg = await c2.newPage();
+      await pg.goto(base + lang, { waitUntil: 'networkidle' });
+      await pg.waitForTimeout(500);
+      const r = await pg.evaluate(([html, sels]) => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        return { cls: window.__cls, grid: [doc.querySelector('#grid').innerHTML === '', document.querySelector('#grid').getBoundingClientRect().height], diff: sels.filter(s => doc.querySelector(s).outerHTML !== document.querySelector(s).outerHTML) };
+      }, [fresh, LATE]);
+      if (r.cls > 0.02) problems.push(`開いた直後に画面がずれる（${lang || 'ja/'} ${width}px、JS を 400 ms 遅らせて CLS ${r.cls.toFixed(3)}）`);
+      if (width === 1280 && r.diff.length) problems.push(`HTML に書いた最初の表示が、スクリプトが入れる中身と違う（${lang || 'ja/'}）: ${r.diff.join(' ')}`);
+      if (!r.grid[0] || r.grid[1] !== 520) problems.push(`データの表の高さが、空のときに取っておく高さ（520px）と違う（${lang || 'ja/'} ${width}px）: ${r.grid[1]}`);
+      shifts++;
+      await c2.close();
+    }
+  }
   await browser.close();
   srv.close();
   dialogs.filter(([u, m]) => u === 'en/' && JA.test(m)).forEach(([, m]) => problems.push('英語版の確認の文に日本語: ' + m));
   errors.filter(e => !e.includes('broken.xlsx') && !e.includes('Cannot read this as an Excel (.xlsx) file')).forEach(e => problems.push('コンソールのエラー ' + e));
-  console.log(`日英の数値の比較 ${compared} 通り、不正な入力 ${BAD.length} 通り、確認の文 ${dialogs.length} 件の表示を確認`);
+  console.log(`日英の数値の比較 ${compared} 通り、不正な入力 ${BAD.length} 通り、確認の文 ${dialogs.length} 件の表示を確認、開いた直後のずれの確認 ${shifts} 回`);
   if (problems.length) { problems.forEach(p => console.log('✕ ' + p)); process.exit(1); }
   console.log('問題なし');
 })();
