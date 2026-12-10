@@ -1,6 +1,6 @@
 {
   "name": "Logistic Regression",
-  "short_name": "Logistic Regression",
+  "short_name": "Logistic",
   "description": "Analyzes how a binary outcome such as pass/fail or occurrence depends on measured values with logistic regression",
   "lang": "en",
   "id": "./",
